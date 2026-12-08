@@ -20,27 +20,25 @@ app.post('/api/chat', async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   
   try {
-    console.log('📨 Request recibido:', JSON.stringify(req.body, null, 2));
-
+    const body = req.body ?? {};
     let messages;
     
-    if (req.body.messages && Array.isArray(req.body.messages)) {
-      messages = req.body.messages;
+    if (body.messages && Array.isArray(body.messages)) {
+      messages = body.messages;
       console.log('✅ Formato: messages array');
-    } else if (req.body.message && req.body.conversationHistory) {
+    } else if (body.message && body.conversationHistory) {
       messages = [
-        ...req.body.conversationHistory,
-        { role: 'user', content: req.body.message }
+        ...body.conversationHistory,
+        { role: 'user', content: body.message }
       ];
       console.log('✅ Formato: message + conversationHistory');
-    } else if (req.body.message) {
-      messages = [{ role: 'user', content: req.body.message }];
+    } else if (body.message) {
+      messages = [{ role: 'user', content: body.message }];
       console.log('✅ Formato: message simple');
     } else {
       console.error('❌ Formato inválido');
       return res.status(400).json({ 
-        error: 'Se requiere "message" o "messages"',
-        received: req.body 
+        error: 'Se requiere "message" o "messages"'
       });
     }
 
@@ -72,18 +70,18 @@ app.post('/api/chat', async (req, res) => {
     });
 
   } catch (error) {
-    console.error('❌ Error:', error);
+    console.error('Error en /api/chat', { status: Number.isInteger(error?.status) ? error.status : null });
 
-    if (error.status === 401) {
+    if (error?.status === 401) {
       return res.status(401).json({ error: 'API key inválida' });
     }
 
-    if (error.status === 429) {
+    if (error?.status === 429) {
       return res.status(429).json({ error: 'Límite de tasa excedido' });
     }
 
     return res.status(500).json({
-      error: error.message
+      error: 'No se pudo completar la solicitud'
     });
   }
 });
@@ -102,5 +100,4 @@ app.options('/api/chat', (req, res) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`🚀 Servidor corriendo en puerto ${PORT}`);
-  console.log(`🔑 API Key: ${process.env.ANTHROPIC_API_KEY ? '✅' : '❌'}`);
 });
